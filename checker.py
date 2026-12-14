@@ -2,7 +2,9 @@
 
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
+from queue import Empty, Queue
 import socket
+from threading import Thread
 from time import perf_counter
 from urllib.parse import urlsplit
 
@@ -28,7 +30,18 @@ def elapsed_ms(started):
 
 def check_site(url):
     checked_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    return run_check(url, checked_at, perf_counter() + TIMEOUT)
+    deadline = perf_counter() + TIMEOUT
+    results = Queue(maxsize=1)
+
+    def check_in_background():
+        results.put(run_check(url, checked_at, deadline))
+
+    # A daemon thread also bounds system DNS and HTTP redirects from the caller.
+    Thread(target=check_in_background, daemon=True).start()
+    try:
+        return results.get(timeout=max(0, deadline - perf_counter()))
+    except Empty:
+        return CheckResult(checked_at, error=f"Check timed out after {TIMEOUT} seconds")
 
 
 def run_check(url, checked_at, deadline):
