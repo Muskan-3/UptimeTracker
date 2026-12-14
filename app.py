@@ -2,6 +2,7 @@
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
 import sqlite3
+from time import monotonic
 
 import pandas as pd
 import streamlit as st
@@ -159,22 +160,27 @@ def run_live_round():
     st.success(f"Saved {len(urls)} live checks.")
 
 
-def main():
-    st.set_page_config(page_title="Website Uptime Monitor", layout="wide")
-    st.title("Website Uptime Monitor")
-    source = st.sidebar.radio("Data source", [LIVE, SAMPLE], key="data_source")
-    st.sidebar.button("Run check now", on_click=request_live_round, type="primary")
-    st.sidebar.button("Refresh data")
-    if st.session_state.pop("run_requested", False):
+def render_dashboard(path, source, auto_run):
+    requested = st.session_state.pop("run_requested", False)
+    last_started = st.session_state.get("last_round_started")
+    # Allow for small timer jitter while filtering out widget-triggered reruns.
+    due = auto_run and (last_started is None or monotonic() - last_started >= 59)
+    if requested or due:
+        st.session_state.last_round_started = monotonic()
         try:
             run_live_round()
         except (OSError, ValueError, sqlite3.Error) as error:
             st.error(f"Could not complete the round. {error}")
-    path = DB_PATH if source == LIVE else DEMO_DB_PATH
+
     if source == SAMPLE:
         st.warning("SAMPLE DATA")
 
-    dashboard = read_dashboard(path)
+    try:
+        dashboard = read_dashboard(path)
+    except sqlite3.Error as error:
+        st.error(f"Could not read {path.name}. {error}")
+        return
+
     if dashboard is None:
         if source == SAMPLE:
             st.info("No sample checks yet. Run `python seed_demo_data.py --demo`, "
@@ -193,6 +199,26 @@ def main():
     show_history(path, dashboard["sites"])
     show_tables(dashboard)
     show_findings(dashboard)
+
+
+def main():
+    st.set_page_config(page_title="Website Uptime Monitor", layout="wide")
+    st.title("Website Uptime Monitor")
+    source = st.sidebar.radio("Data source", [LIVE, SAMPLE], key="data_source")
+    st.sidebar.button("Run check now", on_click=request_live_round, type="primary")
+    auto_run = st.sidebar.toggle(
+        "Auto-run every 60 seconds", value=False, disabled=source == SAMPLE,
+        help="Run scheduled checks while this dashboard tab is open on Live data.",
+    )
+    auto_run = auto_run and source == LIVE
+    st.sidebar.button("Refresh data", help="Reload results saved by the terminal monitor.")
+    path = DB_PATH if source == LIVE else DEMO_DB_PATH
+
+    @st.fragment(run_every=60 if auto_run else None)
+    def panel():
+        render_dashboard(path, source, auto_run)
+
+    panel()
 
 
 if __name__ == "__main__":
