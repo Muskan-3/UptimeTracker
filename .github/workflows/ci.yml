@@ -26,3 +26,9 @@ jobs:
               count = connection.execute("SELECT COUNT(*) FROM checks").fetchone()[0]
               assert count == len(load_sites()), count
           PY
+      - name: Start the website and check it responds
+        run: |
+          python -m uvicorn server:app --port 8000 &
+          sleep 3
+          curl -sf http://127.0.0.1:8000/api/summary
+          curl -sf http://127.0.0.1:8000/ | grep -q "Website Uptime and Performance Monitor"
