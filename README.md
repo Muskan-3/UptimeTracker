@@ -59,3 +59,28 @@ Example terminal output:
 2026-12-14T06:30:00+00:00  UP    https://python.org  HTTP 200 | 187.42 ms
 2026-12-14T06:30:01+00:00  DOWN  https://irctc.co.in  HTTP 403 | 322.11 ms
 ```
+
+
+## Sample data
+
+```bash
+python seed_demo_data.py --demo
+python report.py --demo
+```
+
+The seed command replaces the synthetic rows in `demo.db` with 168 hourly rounds, for seven days of SAMPLE data. The demo report and charts are labeled and written under `demo_reports/`.
+
+## Docker
+
+```bash
+docker build -t uptime-monitor .
+docker run --rm --mount type=volume,source=uptime-data,target=/data uptime-monitor --once
+docker run --rm -it --mount type=volume,source=uptime-data,target=/data uptime-monitor --interval 300
+```
+
+Both runs store `uptime.db` in the named volume. To generate the report on the host, use a bind mount in place of the named volume. In PowerShell, this mounts the project directory so the database is available to the local report command.
+
+```powershell
+docker run --rm --mount "type=bind,source=$PWD,target=/data" uptime-monitor --once
+python report.py
+```
