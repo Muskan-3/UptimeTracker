@@ -3,7 +3,7 @@
 import pandas as pd
 import streamlit as st
 
-from dashboard_data import read_dashboard
+from dashboard_data import read_dashboard, site_history
 from db import DB_PATH, DEMO_DB_PATH
 
 LIVE = "Live data (uptime.db)"
@@ -71,6 +71,19 @@ def show_hour_chart(hours):
     chart(data, x="Hour (UTC)", y="Response (ms)", color="#087f73", height=320)
 
 
+def show_history(path, sites):
+    st.subheader("Response time history")
+    url = st.selectbox("Website", [row["url"] for row in sites], key=f"history_{path.name}")
+    rows = site_history(path, url)
+    if not any(row["response_ms"] is not None for row in rows):
+        st.caption("No completed HTTP responses for this site yet.")
+        return
+    data = frame(rows).rename(columns={"checked_at": "Check time", "response_ms": "Response (ms)"})
+    data["Check time"] = pd.to_datetime(data["Check time"], utc=True)
+    chart = st.line_chart if data["Response (ms)"].count() > 1 else st.scatter_chart
+    chart(data, x="Check time", y="Response (ms)", color="#2563a6", height=300)
+
+
 def main():
     st.set_page_config(page_title="Website Uptime Monitor", layout="wide")
     st.title("Website Uptime Monitor")
@@ -95,6 +108,7 @@ def main():
         show_site_chart(dashboard["sites"])
     with hour_column:
         show_hour_chart(dashboard["hours"])
+    show_history(path, dashboard["sites"])
 
 
 if __name__ == "__main__":

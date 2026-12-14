@@ -57,3 +57,15 @@ def latest_results(connection):
         ORDER BY s.url
     """).fetchall()
     return latest, False
+
+def site_history(path, url):
+    with closing(connect(path)) as connection:
+        return connection.execute(
+            """
+            SELECT c.checked_at, c.response_ms
+            FROM checks AS c JOIN sites AS s ON s.id = c.site_id
+            WHERE s.url = ?
+            ORDER BY c.checked_at DESC, c.id DESC LIMIT 500
+            """,
+            (url,),
+        ).fetchall()[::-1]
