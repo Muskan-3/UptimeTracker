@@ -1,0 +1,15 @@
+https://google.com
+https://github.com
+https://wikipedia.org
+https://python.org
+https://stackoverflow.com
+https://cloudflare.com
+https://microsoft.com
+https://amazon.in
+https://flipkart.com
+https://irctc.co.in
+https://www.apple.com
+https://www.mozilla.org
+https://www.reddit.com
+https://www.bbc.com
+https://www.nasa.gov
