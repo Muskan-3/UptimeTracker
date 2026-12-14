@@ -116,6 +116,22 @@ def show_tables(dashboard):
         st.caption("No failures recorded.")
 
 
+def show_findings(dashboard):
+    with st.container(border=True):
+        st.subheader("Findings")
+        slowest = slowest_sites(dashboard["sites"])
+        if slowest:
+            site = slowest[0]
+            st.write(f"Slowest site · {site['url']} averaged {site['avg_ms']:,.1f} ms.")
+        measured = [hour for hour in dashboard["hours"] if hour["avg_ms"] is not None]
+        if measured:
+            slow_hour = max(measured, key=lambda hour: hour["avg_ms"])
+            st.write(f"Slowest hour · {slow_hour['hour']}:00 UTC averaged {slow_hour['avg_ms']:,.1f} ms.")
+        if not measured:
+            st.write("No completed HTTP responses to compare yet.")
+        st.write(f"Failed checks · {dashboard['metrics']['failed_checks']:,}")
+
+
 def main():
     st.set_page_config(page_title="Website Uptime Monitor", layout="wide")
     st.title("Website Uptime Monitor")
@@ -142,6 +158,7 @@ def main():
         show_hour_chart(dashboard["hours"])
     show_history(path, dashboard["sites"])
     show_tables(dashboard)
+    show_findings(dashboard)
 
 
 if __name__ == "__main__":
