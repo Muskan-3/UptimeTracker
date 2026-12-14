@@ -2,6 +2,7 @@
 
 import streamlit as st
 
+from dashboard_data import read_dashboard
 from db import DB_PATH, DEMO_DB_PATH
 
 LIVE = "Live data (uptime.db)"
@@ -13,7 +14,17 @@ def main():
     st.title("Website Uptime Monitor")
     source = st.sidebar.radio("Data source", [LIVE, SAMPLE], key="data_source")
     path = DB_PATH if source == LIVE else DEMO_DB_PATH
-    st.caption(f"Viewing {path.name}")
+    if source == SAMPLE:
+        st.warning("SAMPLE DATA")
+
+    dashboard = read_dashboard(path)
+    if dashboard is None:
+        if source == SAMPLE:
+            st.info("No sample checks yet. Run `python seed_demo_data.py --demo`, "
+                    "or switch to Live data and click Run check now.")
+        else:
+            st.info("No live checks yet. Click Run check now or switch to Sample data.")
+        return
 
 
 if __name__ == "__main__":
