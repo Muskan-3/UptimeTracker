@@ -1,3 +1,6 @@
+from contextlib import nullcontext
+from types import SimpleNamespace
+
 import pytest
 import requests
 
@@ -8,14 +11,10 @@ CHECKED_AT = "2026-01-01T12:00:00+00:00"
 
 @pytest.mark.parametrize(("status", "is_up"), [(200, 1), (404, 0)])
 def test_http_status(monkeypatch, status, is_up):
-    response = requests.Response()
-    response.status_code = status
-    response._content = b""
-
     def fake_get(url, timeout):
         assert url == "https://example.com"
         assert timeout == 10
-        return response
+        return nullcontext(SimpleNamespace(status_code=status))
 
     monkeypatch.setattr(requests, "get", fake_get)
     result = check_http("https://example.com", CHECKED_AT, 10)
