@@ -2,7 +2,7 @@
 
 This Python microproject checks public websites, records uptime and timing measurements in SQLite, and turns that data into a Markdown report, two charts, and a live FastAPI website with a presentable dashboard.
 
-[Open the website](http://localhost:8000) on the computer running it. See [Website and live demo](#website-and-live-demo) for startup commands.
+[Open the live website](https://webiste-uptime-monitor.vercel.app/). See [Website and live demo](#website-and-live-demo) to run it locally.
 
 ## Architecture
 
