@@ -1,8 +1,10 @@
 """Measure a website check from the machine running the monitor."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timezone
+import socket
 from time import perf_counter
+from urllib.parse import urlsplit
 
 import requests
 
@@ -26,7 +28,38 @@ def elapsed_ms(started):
 
 def check_site(url):
     checked_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    return check_http(url, checked_at, TIMEOUT)
+    return run_check(url, checked_at, perf_counter() + TIMEOUT)
+
+
+def run_check(url, checked_at, deadline):
+    target = urlsplit(url)
+    port = target.port or (443 if target.scheme == "https" else 80)
+    dns_ms = connect_ms = None
+
+    started = perf_counter()
+    try:
+        addresses = socket.getaddrinfo(target.hostname, port, type=socket.SOCK_STREAM)
+        dns_ms = elapsed_ms(started)
+        started = perf_counter()
+        for family, kind, protocol, _, address in addresses:
+            try:
+                with socket.socket(family, kind, protocol) as connection:
+                    connection.settimeout(min(1, max(0, deadline - perf_counter())))
+                    connection.connect(address)
+                connect_ms = elapsed_ms(started)
+                break
+            except OSError:
+                continue
+    except OSError:
+        pass  # HTTP can still succeed through a proxy.
+
+    remaining = deadline - perf_counter()
+    if remaining <= 0:
+        return CheckResult(checked_at, dns_ms=dns_ms, connect_ms=connect_ms,
+                           error=f"Check timed out after {TIMEOUT} seconds")
+
+    result = check_http(url, checked_at, remaining)
+    return replace(result, dns_ms=dns_ms, connect_ms=connect_ms)
 
 
 def check_http(url, checked_at, timeout):
