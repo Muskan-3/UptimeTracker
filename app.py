@@ -5,6 +5,7 @@ import streamlit as st
 
 from dashboard_data import read_dashboard, site_history
 from db import DB_PATH, DEMO_DB_PATH
+from report import display_status, slowest_sites
 
 LIVE = "Live data (uptime.db)"
 SAMPLE = "Sample data (demo.db)"
@@ -84,6 +85,37 @@ def show_history(path, sites):
     chart(data, x="Check time", y="Response (ms)", color="#2563a6", height=300)
 
 
+def show_tables(dashboard):
+    slowest, statuses = st.columns(2)
+    with slowest:
+        st.subheader("Top 5 slowest sites")
+        rows = slowest_sites(dashboard["sites"])
+        if rows:
+            data = frame(rows)[["url", "avg_ms"]].rename(columns={
+                "url": "Site", "avg_ms": "Average response (ms)",
+            })
+            st.dataframe(data.round(1), hide_index=True)
+        else:
+            st.caption("No completed HTTP responses yet.")
+
+    with statuses:
+        st.subheader("HTTP status counts")
+        st.dataframe([
+            {"HTTP status": display_status(row["status_code"]), "Checks": row["check_count"]}
+            for row in dashboard["statuses"]
+        ], hide_index=True)
+
+    st.subheader("Recent failures")
+    if dashboard["failures"]:
+        st.dataframe([
+            {"Site": row["url"], "Time (UTC)": row["checked_at"],
+             "HTTP status": display_status(row["status_code"]), "Error": row["error"] or "—"}
+            for row in dashboard["failures"]
+        ], hide_index=True)
+    else:
+        st.caption("No failures recorded.")
+
+
 def main():
     st.set_page_config(page_title="Website Uptime Monitor", layout="wide")
     st.title("Website Uptime Monitor")
@@ -109,6 +141,7 @@ def main():
     with hour_column:
         show_hour_chart(dashboard["hours"])
     show_history(path, dashboard["sites"])
+    show_tables(dashboard)
 
 
 if __name__ == "__main__":

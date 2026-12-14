@@ -14,15 +14,16 @@ def site_statistics(connection):
     ).fetchall()
 
 
-def failures(connection):
+def failures(connection, limit=-1):
     return connection.execute(
         """
         SELECT s.url, c.checked_at, c.status_code, c.error
         FROM checks AS c
         JOIN sites AS s ON s.id = c.site_id
         WHERE c.is_up = 0
-        ORDER BY c.checked_at DESC, c.id DESC
-        """
+        ORDER BY c.checked_at DESC, c.id DESC LIMIT ?
+        """,
+        (limit,),
     ).fetchall()
 
 
