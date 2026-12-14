@@ -5,3 +5,4 @@ __pycache__/
 *.db-*
 reports/
 demo_reports/
+monitor.log
