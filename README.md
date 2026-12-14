@@ -107,3 +107,20 @@ Remove the entry after seven days and run `python report.py` from the project fo
 3. Choose **Start a program**. Set **Program/script** to the full path to `.venv\Scripts\python.exe`, **Add arguments** to `monitor.py --once`, and **Start in** to the full path to the project folder.
 4. Use **Do not start a new instance** if the task is already running. Run the task once from Task Scheduler and check that `uptime.db` appears.
 5. After seven days, open PowerShell in the project folder and run `python report.py` from the virtual environment.
+
+
+## Live demo
+
+Install the requirements, prepare the sample data, and start Streamlit from this project folder.
+
+```bash
+python -m pip install -r requirements.txt
+python seed_demo_data.py --demo
+streamlit run app.py
+```
+
+Open [http://localhost:8501](http://localhost:8501) on the computer running Streamlit. In the sidebar, select **Live data (uptime.db)** or **Sample data (demo.db)**. **Run check now** checks every entry in `sites.txt`, saves the completed round to the live database, and shows it on the dashboard. Use **Refresh data** to show results from a separate terminal. **Auto-run every 60 seconds** starts scheduled live checks while the dashboard tab is open and Live data is selected. It starts switched off.
+
+For the presentation, show the site list, run the terminal monitor once, then open the dashboard and run another check. Use `python demo_failure.py --demo-failure --database live` to record the two demonstration probes and click **Refresh data**. Switch to **Sample data** for the week of UTC patterns, show the Markdown report, and finish with CI and the commit history. See [DEMO.md](DEMO.md) for the five-minute walkthrough.
+
+**Screenshot placeholder** — Add a screenshot here showing the metric cards, the latest-round table, and the two overview charts.
