@@ -1,6 +1,7 @@
 """Generate seven days of clearly labeled SAMPLE data for a demonstration."""
 
 from datetime import datetime, timedelta, timezone
+from itertools import groupby
 from random import Random
 
 from checker import CheckResult
@@ -31,7 +32,7 @@ def main():
     import argparse
     from contextlib import closing
 
-    from db import DEMO_DB_PATH, add_site, connect, initialize, insert_check
+    from db import DEMO_DB_PATH, add_site, connect, initialize, insert_check, record_round
     from monitor import load_sites
 
     parser = argparse.ArgumentParser(description=__doc__)
@@ -48,8 +49,11 @@ def main():
         connection.execute("DELETE FROM checks")
         connection.execute("DELETE FROM sites")
         site_ids = {url: add_site(connection, url) for url in urls}
-        for url, result in sample_checks(urls):
-            insert_check(connection, site_ids[url], result)
+        for _, round_results in groupby(sample_checks(urls), key=lambda item: item[1].checked_at):
+            check_ids = [
+                insert_check(connection, site_ids[url], result) for url, result in round_results
+            ]
+            record_round(connection, check_ids)
         count = connection.execute("SELECT COUNT(*) FROM checks").fetchone()[0]
     print(f"Saved {count} SAMPLE checks to {DEMO_DB_PATH.name}.")
 
