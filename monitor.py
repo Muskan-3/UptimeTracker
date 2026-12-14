@@ -1,9 +1,12 @@
 """Check the configured websites and save results to SQLite."""
 
+import argparse
+from contextlib import closing
+from time import monotonic, sleep
 from urllib.parse import urlsplit
 
 from checker import check_site
-from db import PROJECT_DIR, add_site, insert_check
+from db import PROJECT_DIR, add_site, connect, initialize, insert_check
 
 SITES_PATH = PROJECT_DIR / "sites.txt"
 
@@ -44,25 +47,30 @@ def run_round(connection, urls):
             details.append(result.error)
         print(f"{result.checked_at}  {state:4}  {url}  {' | '.join(details)}", flush=True)
 
-
 def main():
-    import argparse
-    from contextlib import closing
-
-    from db import connect, initialize
-
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--once", action="store_true", help="Run one round and exit.")
+    parser.add_argument("--interval", type=int, default=300, help="Seconds between rounds (default: 300).")
     args = parser.parse_args()
+    if args.interval < 1:
+        parser.error("--interval must be at least 1 second.")
 
     try:
         urls = load_sites()
     except (OSError, ValueError) as error:
         parser.error(str(error))
 
-    initialize()
-    with closing(connect()) as connection:
-        run_round(connection, urls)
+    try:
+        initialize()
+        with closing(connect()) as connection:
+            while True:
+                started = monotonic()
+                run_round(connection, urls)
+                if args.once:
+                    break
+                sleep(max(0, args.interval - (monotonic() - started)))
+    except KeyboardInterrupt:
+        print("\nMonitor stopped.", flush=True)
 
 
 if __name__ == "__main__":
