@@ -84,3 +84,26 @@ Both runs store `uptime.db` in the named volume. To generate the report on the h
 docker run --rm --mount "type=bind,source=$PWD,target=/data" uptime-monitor --once
 python report.py
 ```
+
+
+## Run it for a week
+
+Use one scheduler to run `--once` every five minutes. Keep the machine on and connected during the collection period.
+
+### Linux or macOS with cron
+
+Run `crontab -e` and add this entry after replacing `/path/to/Uptime_monitoring` with your project path.
+
+```cron
+*/5 * * * * cd "/path/to/Uptime_monitoring" && ./.venv/bin/python monitor.py --once >> monitor.log 2>&1
+```
+
+Remove the entry after seven days and run `python report.py` from the project folder.
+
+### Windows Task Scheduler
+
+1. Select **Create Task** and give it a name such as **Website Uptime Monitor**.
+2. Add a trigger for your chosen start time. Set it to repeat every **5 minutes** for **7 days**. If your Windows version lacks the seven-day option, use an indefinite repeat and disable the task after a week.
+3. Choose **Start a program**. Set **Program/script** to the full path to `.venv\Scripts\python.exe`, **Add arguments** to `monitor.py --once`, and **Start in** to the full path to the project folder.
+4. Use **Do not start a new instance** if the task is already running. Run the task once from Task Scheduler and check that `uptime.db` appears.
+5. After seven days, open PowerShell in the project folder and run `python report.py` from the virtual environment.
