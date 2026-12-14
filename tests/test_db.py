@@ -10,7 +10,8 @@ def test_create_database(tmp_path):
     initialize(path)
     with closing(connect(path)) as connection:
         tables = connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")
-        assert {row["name"] for row in tables} == {"sites", "checks"}
+        assert {row["name"] for row in tables} == {"sites", "checks", "check_rounds"}
+        assert connection.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
         assert connection.execute("PRAGMA foreign_keys").fetchone()[0] == 1
         columns = connection.execute("PRAGMA index_info('idx_checks_site_time')")
         assert [row["name"] for row in columns] == ["site_id", "checked_at"]
