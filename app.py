@@ -45,6 +45,18 @@ def show_latest(rows, has_round):
     st.dataframe(styled, hide_index=True)
 
 
+def show_site_chart(sites):
+    st.subheader("Average response by site")
+    data = frame(sites).dropna(subset=["avg_ms"]).rename(columns={
+        "url": "Site", "avg_ms": "Response (ms)",
+    })
+    if data.empty:
+        st.caption("No completed HTTP responses yet.")
+        return
+    st.bar_chart(data, x="Site", y="Response (ms)", horizontal=True,
+                 sort="-Response (ms)", color="#2563a6", height=410)
+
+
 def main():
     st.set_page_config(page_title="Website Uptime Monitor", layout="wide")
     st.title("Website Uptime Monitor")
@@ -64,6 +76,7 @@ def main():
 
     show_metrics(dashboard["metrics"])
     show_latest(dashboard["latest"], dashboard["has_round"])
+    show_site_chart(dashboard["sites"])
 
 
 if __name__ == "__main__":

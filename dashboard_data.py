@@ -3,6 +3,7 @@
 from contextlib import closing
 
 from db import connect
+from report import site_statistics
 
 
 def table_exists(connection, name):
@@ -23,7 +24,8 @@ def read_dashboard(path):
         if not metrics["total_checks"]:
             return None
         latest, has_round = latest_results(connection)
-        return {"metrics": metrics, "latest": latest, "has_round": has_round}
+        return {"metrics": metrics, "latest": latest, "has_round": has_round,
+                "sites": site_statistics(connection)}
 
 
 def dashboard_metrics(connection):
