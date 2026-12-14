@@ -1,5 +1,6 @@
 """Streamlit dashboard for the Website Uptime and Performance Monitor."""
 
+import pandas as pd
 import streamlit as st
 
 from dashboard_data import read_dashboard
@@ -17,6 +18,31 @@ def show_metrics(metrics):
     response = f"{average:,.1f} ms" if average is not None else "—"
     columns[2].metric("Avg. response time", response, border=True)
     columns[3].metric("Failed checks", f"{metrics['failed_checks']:,}", border=True)
+
+
+def frame(rows):
+    return pd.DataFrame.from_records([dict(row) for row in rows])
+
+
+def result_style(status):
+    if status == "UP":
+        return "background-color: #dcfce7; color: #14532d; font-weight: 700"
+    return "background-color: #fee2e2; color: #991b1b; font-weight: 700"
+
+
+def show_latest(rows, has_round):
+    st.subheader("Latest completed round" if has_round else "Latest check per site")
+    data = frame(rows).rename(columns={
+        "url": "Site", "status_code": "HTTP status", "response_ms": "Response (ms)",
+        "dns_ms": "DNS (ms)", "connect_ms": "TCP connect (ms)",
+    })
+    data["Availability"] = data.pop("is_up").map({1: "UP", 0: "DOWN"})
+    data["HTTP status"] = data["HTTP status"].astype("Int64")
+    numbers = ["Response (ms)", "DNS (ms)", "TCP connect (ms)"]
+    styled = data.style.map(result_style, subset=["Availability"]).format(
+        {name: "{:.1f}" for name in numbers}, na_rep="—",
+    )
+    st.dataframe(styled, hide_index=True)
 
 
 def main():
@@ -37,6 +63,7 @@ def main():
         return
 
     show_metrics(dashboard["metrics"])
+    show_latest(dashboard["latest"], dashboard["has_round"])
 
 
 if __name__ == "__main__":
