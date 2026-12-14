@@ -75,3 +75,52 @@ def findings(slowest, hours, failed):
     else:
         lines.append("No downtime recorded.")
     return lines
+
+
+def display_ms(value):
+    return "-" if value is None else f"{value:.2f}"
+
+
+def display_status(status):
+    return "No HTTP response" if status is None else str(status)
+
+
+def table(headers, rows):
+    def row_text(row):
+        cells = [str(cell).replace("|", "\\|").replace("\r", " ").replace("\n", " ") for cell in row]
+        return "| " + " | ".join(cells) + " |"
+
+    return "\n".join([row_text(headers), row_text(["---"] * len(headers)),
+                      *(row_text(row) for row in rows)])
+
+
+def markdown_report(sites, hours, failed, statuses, *, demo=False):
+    slowest = slowest_sites(sites)
+    title = "# Website Uptime Report (SAMPLE DATA)" if demo else "# Website Uptime Report"
+    sections = [
+        title,
+        "All timestamps and hour groups are in UTC. Response averages use completed HTTP requests.",
+        "## Findings",
+        "\n".join(f"- {line}" for line in findings(slowest, hours, failed)),
+        "## Site performance",
+        table(("Site", "Average response (ms)", "Uptime (%)", "Checks"),
+              ((row["url"], display_ms(row["avg_ms"]), f"{row['uptime']:.2f}", row["check_count"])
+               for row in sites)),
+        "## Top 5 slowest sites",
+        table(("Site", "Average response (ms)"),
+              ((row["url"], display_ms(row["avg_ms"])) for row in slowest))
+        if slowest else "No completed HTTP requests.",
+        "## Time of day (UTC)",
+        table(("Hour", "Average response (ms)", "Failures", "Checks"),
+              ((row["hour"] + ":00", display_ms(row["avg_ms"]), row["failures"], row["check_count"])
+               for row in hours)),
+        "## Status code distribution",
+        table(("Status", "Checks"),
+              ((display_status(row["status_code"]), row["check_count"]) for row in statuses)),
+        "## Failures",
+        table(("Site", "Time (UTC)", "Status", "Error"),
+              ((row["url"], row["checked_at"], display_status(row["status_code"]), row["error"] or "-")
+               for row in failed))
+        if failed else "No failed checks.",
+    ]
+    return "\n\n".join(sections) + "\n"
