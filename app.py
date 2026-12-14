@@ -9,6 +9,16 @@ LIVE = "Live data (uptime.db)"
 SAMPLE = "Sample data (demo.db)"
 
 
+def show_metrics(metrics):
+    columns = st.columns(4)
+    columns[0].metric("Total checks", f"{metrics['total_checks']:,}", border=True)
+    columns[1].metric("Overall uptime", f"{metrics['uptime']:.1f}%", border=True)
+    average = metrics["avg_ms"]
+    response = f"{average:,.1f} ms" if average is not None else "—"
+    columns[2].metric("Avg. response time", response, border=True)
+    columns[3].metric("Failed checks", f"{metrics['failed_checks']:,}", border=True)
+
+
 def main():
     st.set_page_config(page_title="Website Uptime Monitor", layout="wide")
     st.title("Website Uptime Monitor")
@@ -25,6 +35,8 @@ def main():
         else:
             st.info("No live checks yet. Click Run check now or switch to Sample data.")
         return
+
+    show_metrics(dashboard["metrics"])
 
 
 if __name__ == "__main__":
