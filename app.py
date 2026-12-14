@@ -57,6 +57,20 @@ def show_site_chart(sites):
                  sort="-Response (ms)", color="#2563a6", height=410)
 
 
+def show_hour_chart(hours):
+    st.subheader("Average response by hour")
+    measured = {int(row["hour"]): row["avg_ms"] for row in hours if row["avg_ms"] is not None}
+    if not measured:
+        st.caption("No completed HTTP responses yet.")
+        return
+    data = pd.DataFrame({
+        "Hour (UTC)": [f"{hour:02d}:00" for hour in range(24)],
+        "Response (ms)": [measured.get(hour) for hour in range(24)],
+    })
+    chart = st.line_chart if len(measured) > 1 else st.scatter_chart
+    chart(data, x="Hour (UTC)", y="Response (ms)", color="#087f73", height=320)
+
+
 def main():
     st.set_page_config(page_title="Website Uptime Monitor", layout="wide")
     st.title("Website Uptime Monitor")
@@ -76,7 +90,11 @@ def main():
 
     show_metrics(dashboard["metrics"])
     show_latest(dashboard["latest"], dashboard["has_round"])
-    show_site_chart(dashboard["sites"])
+    site_column, hour_column = st.columns(2)
+    with site_column:
+        show_site_chart(dashboard["sites"])
+    with hour_column:
+        show_hour_chart(dashboard["hours"])
 
 
 if __name__ == "__main__":

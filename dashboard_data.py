@@ -3,7 +3,7 @@
 from contextlib import closing
 
 from db import connect
-from report import site_statistics
+from report import hourly_statistics, site_statistics
 
 
 def table_exists(connection, name):
@@ -25,7 +25,7 @@ def read_dashboard(path):
             return None
         latest, has_round = latest_results(connection)
         return {"metrics": metrics, "latest": latest, "has_round": has_round,
-                "sites": site_statistics(connection)}
+                "sites": site_statistics(connection), "hours": hourly_statistics(connection)}
 
 
 def dashboard_metrics(connection):
