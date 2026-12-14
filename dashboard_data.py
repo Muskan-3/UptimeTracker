@@ -80,3 +80,57 @@ def save_round(path, results):
             site_id = add_site(connection, url)
             check_ids.append(insert_check(connection, site_id, result))
         record_round(connection, check_ids)
+
+
+def site_overview(connection):
+    """Latest result per site, including sites with no checks yet."""
+    return connection.execute(
+        """
+        SELECT s.id, s.url, c.status_code, c.response_ms, c.dns_ms, c.connect_ms,
+               c.is_up, c.checked_at,
+               (SELECT 100.0 * AVG(is_up) FROM checks
+                WHERE site_id = s.id AND checked_at >= datetime('now', '-24 hours')) AS uptime_24h
+        FROM sites AS s
+        LEFT JOIN checks AS c ON c.id = (
+            SELECT id FROM checks WHERE site_id = s.id ORDER BY checked_at DESC, id DESC LIMIT 1
+        )
+        ORDER BY s.url
+        """
+    ).fetchall()
+
+
+def sites_up_down(connection):
+    """Count sites currently up or down from their latest result."""
+    row = connection.execute(
+        """
+        SELECT COALESCE(SUM(c.is_up), 0) AS up_now,
+               COALESCE(SUM(1 - c.is_up), 0) AS down_now,
+               MAX(c.checked_at) AS last_checked_at
+        FROM sites AS s
+        LEFT JOIN checks AS c ON c.id = (
+            SELECT id FROM checks WHERE site_id = s.id ORDER BY checked_at DESC, id DESC LIMIT 1
+        )
+        """
+    ).fetchone()
+    return dict(row)
+
+
+def site_series(connection, site_id, hours=None, limit=None):
+    """A site's check history, oldest first, by a recent window or a row limit."""
+    if limit:
+        rows = connection.execute(
+            """
+            SELECT checked_at, response_ms, is_up, status_code FROM checks
+            WHERE site_id = ? ORDER BY checked_at DESC, id DESC LIMIT ?
+            """,
+            (site_id, limit),
+        ).fetchall()
+        return rows[::-1]
+    return connection.execute(
+        """
+        SELECT checked_at, response_ms, is_up, status_code FROM checks
+        WHERE site_id = ? AND checked_at >= datetime('now', ?)
+        ORDER BY checked_at, id
+        """,
+        (site_id, f"-{hours or 24} hours"),
+    ).fetchall()
