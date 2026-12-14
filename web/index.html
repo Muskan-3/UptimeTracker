@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Website Uptime and Performance Monitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<a class="skip-link" href="#dashboard">Skip to dashboard</a>
+
+<header class="site-header" id="top">
+  <div class="bar">
+    <div class="brand">
+      <span class="brand-dot" aria-hidden="true"></span>
+      <span class="brand-name">Uptime Monitor</span>
+    </div>
+    <span id="demo-badge" class="badge badge-demo" hidden>SAMPLE DATA</span>
+    <nav class="main-nav">
+      <a href="#dashboard">Dashboard</a>
+      <a href="#how-it-works">How it works</a>
+      <a href="#findings">Findings</a>
+    </nav>
+    <div class="header-actions">
+      <button id="presentation-toggle" class="icon-btn" type="button" title="Presentation mode" aria-pressed="false">
+        <span aria-hidden="true">&#9636;</span><span class="sr-only">Presentation mode</span>
+      </button>
+      <button id="theme-toggle" class="icon-btn" type="button" title="Toggle dark / light mode">
+        <span aria-hidden="true">&#9788;</span><span class="sr-only">Toggle theme</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+
+  <section class="hero">
+    <div class="hero-inner">
+      <p class="eyebrow">College microproject &middot; Networks &middot; DBMS &middot; Cloud</p>
+      <h1>Website Uptime and Performance Monitor</h1>
+      <p class="hero-sub">
+        A Python monitor checks real websites, times their DNS, TCP and HTTP phases, stores every
+        result in SQLite, and this dashboard turns that data into a live, presentable view.
+      </p>
+      <div class="hero-actions">
+        <a href="#dashboard" class="btn btn-primary">Open dashboard</a>
+        <button id="hero-check-btn" class="btn btn-secondary" type="button">Run a check now</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="dashboard" class="section">
+    <div class="section-head">
+      <h2>Dashboard</h2>
+      <div class="mode-switch presentation-hide" role="group" aria-label="Data source">
+        <button id="mode-live" class="pill pill-active" type="button">Live data</button>
+        <button id="mode-demo" class="pill" type="button">Sample data</button>
+      </div>
+    </div>
+
+    <div id="empty-state" class="empty-state" hidden>
+      <p id="empty-state-text">No data yet.</p>
+      <div class="empty-state-actions">
+        <button id="empty-run-check" class="btn btn-primary" type="button">Run a check now</button>
+        <button id="empty-switch-demo" class="btn btn-secondary" type="button">Switch to sample data</button>
+      </div>
+    </div>
+
+    <div id="dashboard-content">
+
+      <div class="metric-grid" id="metric-grid">
+        <div class="metric-card">
+          <span class="metric-icon" aria-hidden="true">&#9201;</span>
+          <span class="metric-label">Uptime</span>
+          <span class="metric-value" id="metric-uptime">&ndash;</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-icon" aria-hidden="true">&#9889;</span>
+          <span class="metric-label">Avg response</span>
+          <span class="metric-value" id="metric-avg">&ndash;</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-icon" aria-hidden="true">&#128202;</span>
+          <span class="metric-label">Total checks</span>
+          <span class="metric-value" id="metric-total">&ndash;</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-icon" aria-hidden="true">&#9888;</span>
+          <span class="metric-label">Failures</span>
+          <span class="metric-value" id="metric-failures">&ndash;</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-icon" aria-hidden="true">&#9989;</span>
+          <span class="metric-label">Sites up now</span>
+          <span class="metric-value" id="metric-up">&ndash;</span>
+        </div>
+        <div class="metric-card">
+          <span class="metric-icon" aria-hidden="true">&#10060;</span>
+          <span class="metric-label">Sites down now</span>
+          <span class="metric-value" id="metric-down">&ndash;</span>
+        </div>
+      </div>
+      <p class="last-checked">Last check: <span id="last-checked">&ndash;</span></p>
+
+      <div class="toolbar presentation-hide">
+        <button id="check-now-btn" class="btn btn-primary" type="button">Run check now</button>
+        <button id="simulate-failure-btn" class="btn btn-warning" type="button" hidden>Simulate outage</button>
+        <label class="toggle">
+          <input type="checkbox" id="auto-refresh-toggle">
+          <span>Auto-refresh every 30s</span>
+        </label>
+        <a id="export-csv-link" class="btn btn-ghost" href="/api/export.csv">Export CSV</a>
+      </div>
+
+      <div id="progress-wrap" class="progress-wrap" hidden>
+        <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+        <p id="progress-label" class="progress-label">Checking sites&hellip;</p>
+        <ul id="progress-log" class="progress-log"></ul>
+      </div>
+
+      <h3 class="subhead">Live status</h3>
+      <div id="site-grid" class="site-grid"></div>
+
+      <div class="chart-grid">
+        <div class="chart-card">
+          <h3>Average response per site</h3>
+          <canvas id="chart-sites"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>Average response by hour (UTC)</h3>
+          <canvas id="chart-hourly"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>Status code distribution</h3>
+          <canvas id="chart-status"></canvas>
+        </div>
+        <div class="chart-card">
+          <h3>Response history
+            <select id="history-site-select"></select>
+            <select id="history-range-select">
+              <option value="24">24 hours</option>
+              <option value="168">7 days</option>
+            </select>
+          </h3>
+          <canvas id="chart-history"></canvas>
+        </div>
+      </div>
+
+      <div class="table-grid">
+        <div class="table-card">
+          <h3>Top 5 slowest sites</h3>
+          <table>
+            <thead><tr><th>Site</th><th>Avg response (ms)</th></tr></thead>
+            <tbody id="slowest-body"></tbody>
+          </table>
+        </div>
+        <div class="table-card">
+          <h3>Recent failures</h3>
+          <table>
+            <thead><tr><th>Site</th><th>Time (UTC)</th><th>Status</th><th>Error</th></tr></thead>
+            <tbody id="failures-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="site-manager presentation-hide">
+        <h3>Manage monitored sites <span class="hint">(live data, max 30)</span></h3>
+        <form id="add-site-form" class="add-site-form">
+          <input type="url" id="add-site-url" placeholder="https://example.com" required>
+          <button class="btn btn-primary" type="submit">Add site</button>
+        </form>
+        <p id="add-site-error" class="form-error" role="alert"></p>
+        <ul id="site-manager-list" class="site-manager-list"></ul>
+      </div>
+
+    </div>
+  </section>
+
+  <section id="how-it-works" class="section">
+    <h2>How it works</h2>
+    <div class="diagram" role="img" aria-label="sites.txt flows into monitor.py, which flows into SQLite, which flows into report.py and this website">
+      <span class="diagram-node">sites.txt</span>
+      <span class="diagram-arrow">&rarr;</span>
+      <span class="diagram-node">monitor.py</span>
+      <span class="diagram-arrow">&rarr;</span>
+      <span class="diagram-node">SQLite</span>
+      <span class="diagram-arrow">&rarr;</span>
+      <span class="diagram-node">report.py / website</span>
+    </div>
+    <div class="info-cards">
+      <div class="info-card">
+        <h3>Networks</h3>
+        <p>Each check resolves DNS, opens a TCP connection and times the HTTP request separately, so slow DNS, a slow handshake and a slow server response can be told apart.</p>
+      </div>
+      <div class="info-card">
+        <h3>DBMS</h3>
+        <p>Sites and checks live in related SQLite tables with a foreign key and an index on site and time, and every chart here comes from a <code>GROUP BY</code> aggregate query.</p>
+      </div>
+      <div class="info-card">
+        <h3>Cloud</h3>
+        <p>The monitor and this website run in Docker, and GitHub Actions runs the test suite and a smoke check after every push.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="findings" class="section">
+    <h2>Findings</h2>
+    <ul id="findings-list" class="findings-list"></ul>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <p>Muskan Shrivastava &middot; 2023BIFT07AED031</p>
+  <p><a href="https://github.com/Muskan-3/webiste-uptime-monitor" target="_blank" rel="noopener">GitHub repository</a></p>
+</footer>
+
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
