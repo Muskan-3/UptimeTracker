@@ -2,6 +2,7 @@
 
 This Python microproject checks public websites, records uptime and timing measurements in SQLite, and produces a Markdown report and two charts.
 
+[Open the live dashboard](http://localhost:8501) on the computer running Streamlit. See [Live demo](#live-demo) for startup commands.
 
 ## Architecture
 
