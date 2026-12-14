@@ -37,3 +37,14 @@ def hourly_statistics(connection):
         ORDER BY hour
         """
     ).fetchall()
+
+
+def status_counts(connection):
+    return connection.execute(
+        """
+        SELECT status_code, COUNT(*) AS check_count
+        FROM checks
+        GROUP BY status_code
+        ORDER BY status_code IS NULL, status_code
+        """
+    ).fetchall()
