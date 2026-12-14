@@ -2,7 +2,7 @@
 
 from contextlib import closing
 
-from db import connect
+from db import add_site, connect, initialize, insert_check, record_round
 from report import failures, hourly_statistics, site_statistics, status_counts
 
 
@@ -70,3 +70,13 @@ def site_history(path, url):
             """,
             (url,),
         ).fetchall()[::-1]
+
+def save_round(path, results):
+    """Persist the completed batch in one short transaction."""
+    initialize(path)
+    with closing(connect(path)) as connection, connection:
+        check_ids = []
+        for url, result in results:
+            site_id = add_site(connection, url)
+            check_ids.append(insert_check(connection, site_id, result))
+        record_round(connection, check_ids)

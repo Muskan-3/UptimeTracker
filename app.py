@@ -1,10 +1,15 @@
 """Streamlit dashboard for the Website Uptime and Performance Monitor."""
 
+from concurrent.futures import ThreadPoolExecutor, as_completed
+import sqlite3
+
 import pandas as pd
 import streamlit as st
 
-from dashboard_data import read_dashboard, site_history
+from checker import check_site
+from dashboard_data import read_dashboard, save_round, site_history
 from db import DB_PATH, DEMO_DB_PATH
+from monitor import load_sites
 from report import display_status, slowest_sites
 
 LIVE = "Live data (uptime.db)"
@@ -132,10 +137,39 @@ def show_findings(dashboard):
         st.write(f"Failed checks · {dashboard['metrics']['failed_checks']:,}")
 
 
+def request_live_round():
+    st.session_state.data_source = LIVE
+    st.session_state.run_requested = True
+
+
+def run_live_round():
+    urls = load_sites()
+    progress = st.progress(0, text=f"Checking {len(urls)} websites…")
+    try:
+        results = [None] * len(urls)
+        with ThreadPoolExecutor(max_workers=5) as pool:
+            futures = {pool.submit(check_site, url): index for index, url in enumerate(urls)}
+            for finished, future in enumerate(as_completed(futures), 1):
+                index = futures[future]
+                results[index] = (urls[index], future.result())
+                progress.progress(finished / len(urls), text=f"Checked {finished} of {len(urls)}")
+        save_round(DB_PATH, results)
+    finally:
+        progress.empty()
+    st.success(f"Saved {len(urls)} live checks.")
+
+
 def main():
     st.set_page_config(page_title="Website Uptime Monitor", layout="wide")
     st.title("Website Uptime Monitor")
     source = st.sidebar.radio("Data source", [LIVE, SAMPLE], key="data_source")
+    st.sidebar.button("Run check now", on_click=request_live_round, type="primary")
+    st.sidebar.button("Refresh data")
+    if st.session_state.pop("run_requested", False):
+        try:
+            run_live_round()
+        except (OSError, ValueError, sqlite3.Error) as error:
+            st.error(f"Could not complete the round. {error}")
     path = DB_PATH if source == LIVE else DEMO_DB_PATH
     if source == SAMPLE:
         st.warning("SAMPLE DATA")
