@@ -4,6 +4,8 @@
 
 A college microproject that checks public websites, measures DNS, TCP, and HTTP response times, and stores the results in SQLite. The FastAPI dashboard shows uptime, recent failures, and response-time trends.
 
+The hosted dashboard opens with labeled sample data. Live checks on Vercel use temporary storage. Run the project from source to keep a monitoring history.
+
 ## What you can do
 
 - Click **Run check now** to check the websites in [sites.txt](sites.txt).

@@ -45,15 +45,13 @@ def main():
         if not wait_for_server(f"{BASE_URL}/api/mode"):
             raise RuntimeError("Server did not start in time.")
 
-        urllib.request.urlopen(urllib.request.Request(
-            f"{BASE_URL}/api/mode", data=b'{"mode": "demo"}',
-            headers={"Content-Type": "application/json"}, method="POST",
-        ))
-
         SCREENSHOTS_DIR.mkdir(parents=True, exist_ok=True)
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
             page = browser.new_page(viewport={"width": 1920, "height": 1080})
+            response = page.request.post(f"{BASE_URL}/api/mode", data={"mode": "demo"})
+            if not response.ok:
+                raise RuntimeError("Could not select sample data.")
             page.goto(BASE_URL, wait_until="networkidle")
             page.wait_for_timeout(1500)
             page.screenshot(path=str(SCREENSHOTS_DIR / "01-hero.png"))

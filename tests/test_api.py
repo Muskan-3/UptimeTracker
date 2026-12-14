@@ -80,11 +80,32 @@ def test_site_history_returns_404_for_unknown_site(tmp_path, monkeypatch):
 
 def test_mode_switch_and_demo_only_endpoints(tmp_path, monkeypatch):
     monkeypatch.setattr(server, "DEMO_DB_PATH", tmp_path / "demo.db")
-    monkeypatch.setattr(server, "_state", {"mode": "live"})
+    client = TestClient(server.app)
 
     assert client.post("/api/mode", json={"mode": "demo"}).json() == {"mode": "demo"}
     assert client.get("/api/summary").json()["is_demo"] is True
+    assert TestClient(server.app).get("/api/mode").json() == {"mode": "live"}
     assert client.post("/api/check-now").status_code == 409
 
     assert client.post("/api/mode", json={"mode": "live"}).json() == {"mode": "live"}
     assert client.post("/api/demo/simulate-failure").status_code == 409
+
+
+def test_hosted_dashboard_seeds_sample_data_on_first_visit(tmp_path, monkeypatch):
+    monkeypatch.setattr(server, "HOSTED", True)
+    monkeypatch.setattr(server, "DEMO_DB_PATH", tmp_path / "demo.db")
+    monkeypatch.setattr(server, "DB_PATH", tmp_path / "uptime.db")
+    monkeypatch.setattr(server, "load_sites", lambda _: [SITE, OTHER_SITE])
+    client = TestClient(server.app, base_url="https://dashboard.test")
+
+    assert client.get("/api/mode").json() == {"mode": "demo"}
+    summary = client.get("/api/summary").json()
+    assert summary["is_demo"] is True
+    assert summary["total_checks"] == 336
+    assert len(client.get("/api/sites").json()) == 2
+    assert len(client.get("/api/hourly").json()) == 24
+    assert client.get("/api/summary").json()["total_checks"] == 336
+
+    client.post("/api/mode", json={"mode": "live"})
+    assert client.get("/api/summary").json()["total_checks"] == 0
+    assert client.get("/api/summary").json()["is_demo"] is False
