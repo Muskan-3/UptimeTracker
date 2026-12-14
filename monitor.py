@@ -2,7 +2,8 @@
 
 from urllib.parse import urlsplit
 
-from db import PROJECT_DIR
+from checker import check_site
+from db import PROJECT_DIR, add_site, insert_check
 
 SITES_PATH = PROJECT_DIR / "sites.txt"
 
@@ -24,3 +25,21 @@ def load_sites(path=SITES_PATH):
     if not urls:
         raise ValueError(f"{path.name} has no website URLs.")
     return urls
+
+
+def run_round(connection, urls):
+    for url in urls:
+        result = check_site(url)
+        with connection:
+            site_id = add_site(connection, url)
+            insert_check(connection, site_id, result)
+
+        state = "UP" if result.is_up else "DOWN"
+        details = []
+        if result.status_code is not None:
+            details.append(f"HTTP {result.status_code}")
+        if result.response_ms is not None:
+            details.append(f"{result.response_ms:.2f} ms")
+        if result.error and result.status_code is None:
+            details.append(result.error)
+        print(f"{result.checked_at}  {state:4}  {url}  {' | '.join(details)}", flush=True)
