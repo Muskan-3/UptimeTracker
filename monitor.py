@@ -43,3 +43,27 @@ def run_round(connection, urls):
         if result.error and result.status_code is None:
             details.append(result.error)
         print(f"{result.checked_at}  {state:4}  {url}  {' | '.join(details)}", flush=True)
+
+
+def main():
+    import argparse
+    from contextlib import closing
+
+    from db import connect, initialize
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--once", action="store_true", help="Run one round and exit.")
+    args = parser.parse_args()
+
+    try:
+        urls = load_sites()
+    except (OSError, ValueError) as error:
+        parser.error(str(error))
+
+    initialize()
+    with closing(connect()) as connection:
+        run_round(connection, urls)
+
+
+if __name__ == "__main__":
+    main()
