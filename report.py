@@ -24,3 +24,16 @@ def failures(connection):
         ORDER BY c.checked_at DESC, c.id DESC
         """
     ).fetchall()
+
+
+def hourly_statistics(connection):
+    return connection.execute(
+        """
+        SELECT strftime('%H', checked_at) AS hour,
+               AVG(response_ms) AS avg_ms, SUM(1 - is_up) AS failures,
+               COUNT(*) AS check_count
+        FROM checks
+        GROUP BY strftime('%H', checked_at)
+        ORDER BY hour
+        """
+    ).fetchall()
