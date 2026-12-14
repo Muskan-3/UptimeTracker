@@ -25,3 +25,34 @@ def sample_checks(urls):
                 is_up=int(status == 200),
                 error=error,
             )
+
+
+def main():
+    import argparse
+    from contextlib import closing
+
+    from db import DEMO_DB_PATH, add_site, connect, initialize, insert_check
+    from monitor import load_sites
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--demo", action="store_true", required=True, help="Replace SAMPLE rows in demo.db.")
+    parser.parse_args()
+
+    # Do not follow a link to another database when regenerating the sample.
+    if DEMO_DB_PATH.is_symlink() or (DEMO_DB_PATH.exists() and DEMO_DB_PATH.stat().st_nlink > 1):
+        parser.error("demo.db must be a standalone file.")
+
+    urls = load_sites()
+    initialize(DEMO_DB_PATH)
+    with closing(connect(DEMO_DB_PATH)) as connection, connection:
+        connection.execute("DELETE FROM checks")
+        connection.execute("DELETE FROM sites")
+        site_ids = {url: add_site(connection, url) for url in urls}
+        for url, result in sample_checks(urls):
+            insert_check(connection, site_ids[url], result)
+        count = connection.execute("SELECT COUNT(*) FROM checks").fetchone()[0]
+    print(f"Saved {count} SAMPLE checks to {DEMO_DB_PATH.name}.")
+
+
+if __name__ == "__main__":
+    main()
