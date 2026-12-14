@@ -124,3 +124,43 @@ def markdown_report(sites, hours, failed, statuses, *, demo=False):
         if failed else "No failed checks.",
     ]
     return "\n\n".join(sections) + "\n"
+
+
+def main():
+    import argparse
+    from contextlib import closing
+
+    from charts import draw_hour_chart, draw_site_chart
+    from db import DB_PATH, DEMO_DB_PATH, PROJECT_DIR, connect
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--demo", action="store_true", help="Read SAMPLE data from demo.db.")
+    args = parser.parse_args()
+    db_path = DEMO_DB_PATH if args.demo else DB_PATH
+    output_dir = PROJECT_DIR / ("demo_reports" if args.demo else "reports")
+    if not db_path.is_file():
+        command = "python seed_demo_data.py --demo" if args.demo else "python monitor.py --once"
+        parser.error(f"{db_path.name} was not found. Run {command} first.")
+
+    with closing(connect(db_path)) as connection:
+        connection.execute("BEGIN")
+        sites = site_statistics(connection)
+        hours = hourly_statistics(connection)
+        failed = failures(connection)
+        statuses = status_counts(connection)
+
+    output_dir.mkdir(exist_ok=True)
+    draw_site_chart(sites, output_dir / "response_by_site.png", demo=args.demo)
+    draw_hour_chart(hours, output_dir / "response_by_hour.png", demo=args.demo)
+
+    report = markdown_report(sites, hours, failed, statuses, demo=args.demo)
+    report += "\n## Charts\n\n"
+    report += "![Average response by website](response_by_site.png)\n\n"
+    report += "![Average response by UTC hour](response_by_hour.png)\n"
+    report_path = output_dir / "report.md"
+    report_path.write_text(report, encoding="utf-8")
+    print(f"Saved {report_path} and two charts.")
+
+
+if __name__ == "__main__":
+    main()
