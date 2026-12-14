@@ -16,3 +16,10 @@ CREATE TABLE IF NOT EXISTS checks (
 );
 
 CREATE INDEX IF NOT EXISTS idx_checks_site_time ON checks(site_id, checked_at);
+
+CREATE TABLE IF NOT EXISTS check_rounds (
+    check_id INTEGER PRIMARY KEY REFERENCES checks(id) ON DELETE CASCADE,
+    round_id INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_check_rounds_round ON check_rounds(round_id);

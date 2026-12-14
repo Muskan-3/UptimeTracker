@@ -6,7 +6,7 @@ from time import monotonic, sleep
 from urllib.parse import urlsplit
 
 from checker import check_site
-from db import PROJECT_DIR, add_site, connect, initialize, insert_check
+from db import PROJECT_DIR, add_site, connect, initialize, insert_check, record_round
 
 SITES_PATH = PROJECT_DIR / "sites.txt"
 
@@ -31,11 +31,12 @@ def load_sites(path=SITES_PATH):
 
 
 def run_round(connection, urls):
+    check_ids = []
     for url in urls:
         result = check_site(url)
         with connection:
             site_id = add_site(connection, url)
-            insert_check(connection, site_id, result)
+            check_ids.append(insert_check(connection, site_id, result))
 
         state = "UP" if result.is_up else "DOWN"
         details = []
@@ -46,6 +47,9 @@ def run_round(connection, urls):
         if result.error and result.status_code is None:
             details.append(result.error)
         print(f"{result.checked_at}  {state:4}  {url}  {' | '.join(details)}", flush=True)
+    with connection:
+        record_round(connection, check_ids)
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)

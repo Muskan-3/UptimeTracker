@@ -31,7 +31,7 @@ def add_site(connection, url):
 
 def insert_check(connection, site_id, result):
     """Insert one result using the caller's transaction."""
-    connection.execute(
+    cursor = connection.execute(
         """
         INSERT INTO checks (
             site_id, checked_at, status_code, response_ms, dns_ms,
@@ -43,3 +43,13 @@ def insert_check(connection, site_id, result):
             result.dns_ms, result.connect_ms, result.is_up, result.error,
         ),
     )
+    return cursor.lastrowid
+
+
+def record_round(connection, check_ids):
+    """Mark all checks from a completed round using its final check ID."""
+    if check_ids:
+        connection.executemany(
+            "INSERT INTO check_rounds (check_id, round_id) VALUES (?, ?)",
+            [(check_id, check_ids[-1]) for check_id in check_ids],
+        )
