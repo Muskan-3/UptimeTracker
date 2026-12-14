@@ -1,8 +1,8 @@
 # Website Uptime and Performance Monitor
 
-This Python microproject checks public websites, records uptime and timing measurements in SQLite, and produces a Markdown report and two charts.
+This Python microproject checks public websites, records uptime and timing measurements in SQLite, and turns that data into a Markdown report, two charts, and a live FastAPI website with a presentable dashboard.
 
-[Open the live dashboard](http://localhost:8501) on the computer running Streamlit. See [Live demo](#live-demo) for startup commands.
+[Open the website](http://localhost:8000) on the computer running it. See [Website and live demo](#website-and-live-demo) for startup commands.
 
 ## Architecture
 
@@ -12,8 +12,10 @@ sites.txt -> monitor.py -> checker.py -> Public websites
                   v
        SQLite uptime.db (sites + checks)
                   |
-                  v
-            report.py -> Markdown report + PNG charts
+        +---------+----------+
+        v                    v
+  report.py              server.py (FastAPI)
+  Markdown + PNG charts   web/ (HTML, CSS, vanilla JS dashboard)
 ```
 
 | Subject | How the project uses it |
@@ -73,16 +75,24 @@ The seed command replaces the synthetic rows in `demo.db` with 168 hourly rounds
 
 ## Docker
 
+The image's default command serves the website with uvicorn.
+
 ```bash
 docker build -t uptime-monitor .
-docker run --rm --mount type=volume,source=uptime-data,target=/data uptime-monitor --once
-docker run --rm -it --mount type=volume,source=uptime-data,target=/data uptime-monitor --interval 300
+docker run --rm -p 8000:8000 --mount type=volume,source=uptime-data,target=/data uptime-monitor
 ```
 
-Both runs store `uptime.db` in the named volume. To generate the report on the host, use a bind mount in place of the named volume. In PowerShell, this mounts the project directory so the database is available to the local report command.
+Open [http://localhost:8000](http://localhost:8000). `uptime.db` is stored in the named volume, so it survives container restarts. To run the CLI monitor instead, override the entrypoint:
+
+```bash
+docker run --rm --mount type=volume,source=uptime-data,target=/data --entrypoint python uptime-monitor -u monitor.py --once
+docker run --rm -it --mount type=volume,source=uptime-data,target=/data --entrypoint python uptime-monitor -u monitor.py --interval 300
+```
+
+To generate the report or inspect the database on the host, use a bind mount in place of the named volume. In PowerShell, this mounts the project directory so the database is available to the local report command.
 
 ```powershell
-docker run --rm --mount "type=bind,source=$PWD,target=/data" uptime-monitor --once
+docker run --rm --mount "type=bind,source=$PWD,target=/data" --entrypoint python uptime-monitor -u monitor.py --once
 python report.py
 ```
 
@@ -110,18 +120,38 @@ Remove the entry after seven days and run `python report.py` from the project fo
 5. After seven days, open PowerShell in the project folder and run `python report.py` from the virtual environment.
 
 
-## Live demo
+## Website and live demo
 
-Install the requirements, prepare the sample data, and start Streamlit from this project folder.
+Install the requirements, prepare the sample data, and start the website from this project folder.
 
 ```bash
 python -m pip install -r requirements.txt
 python seed_demo_data.py --demo
-streamlit run app.py
+python -m uvicorn server:app --reload
 ```
 
-Open [http://localhost:8501](http://localhost:8501) on the computer running Streamlit. In the sidebar, select **Live data (uptime.db)** or **Sample data (demo.db)**. **Run check now** checks every entry in `sites.txt`, saves the completed round to the live database, and shows it on the dashboard. Use **Refresh data** to show results from a separate terminal. **Auto-run every 60 seconds** starts scheduled live checks while the dashboard tab is open and Live data is selected. It starts switched off.
+Open [http://localhost:8000](http://localhost:8000). The FastAPI backend (`server.py`) reuses `checker.py` and `db.py`, and uses SQLite's WAL mode with short-lived connections, so the website and the CLI monitor can run at the same time without "database is locked" errors.
 
-For the presentation, show the site list, run the terminal monitor once, then open the dashboard and run another check. Use `python demo_failure.py --demo-failure --database live` to record the two demonstration probes and click **Refresh data**. Switch to **Sample data** for the week of UTC patterns, show the Markdown report, and finish with CI and the commit history. See [DEMO.md](DEMO.md) for the five-minute walkthrough.
+### Features
 
-**Screenshot placeholder** — Add a screenshot here showing the metric cards, the latest-round table, and the two overview charts.
+- A live dashboard: metric cards, a per-site status grid with UP/DOWN badges and sparklines, and charts for response per site, response by hour, status codes, and one site's history.
+- **Run check now** checks every site in `sites.txt` and streams each result to the page as it completes (Server-Sent Events) with a live progress bar.
+- A **Live data / Sample data** switch. Sample data shows a clear SAMPLE DATA badge everywhere, and a **Simulate outage** button records a real DOWN result without touching `sites.txt` or the live database.
+- Add or remove monitored sites from the browser. URLs are checked for an `http(s)` scheme and resolved to reject private, loopback and link-local addresses before being added, and the list is capped at 30 sites.
+- Auto-written findings, a CSV export of every check, dark and light themes (remembered per browser), and a presentation mode that hides the controls and enlarges the cards and charts for a projector.
+- An auto-refresh toggle (every 30 seconds), loading skeletons, and friendly empty states so the page never crashes on a fresh database.
+
+### Screenshots
+
+![Hero section](docs/screenshots/01-hero.png)
+![Dashboard with live status and metrics](docs/screenshots/02-dashboard.png)
+![Charts: response per site and by hour](docs/screenshots/03-charts.png)
+![How it works and findings](docs/screenshots/04-how-it-works.png)
+
+Regenerate these with `python scripts/take_screenshots.py` (needs `requirements-dev.txt` and `playwright install chromium`).
+
+For the presentation, show the site list, run the terminal monitor once, then open the website and click **Run check now**. Use the **Simulate outage** button in Sample data to show a live DOWN result. Switch to **Sample data** for the week of UTC patterns, show the Markdown report, and finish with CI and the commit history. See [DEMO.md](DEMO.md) for the five-minute walkthrough.
+
+### Legacy Streamlit dashboard
+
+An earlier Streamlit dashboard (`app.py`) still works and reads the same databases: `streamlit run app.py`, then open [http://localhost:8501](http://localhost:8501). The FastAPI website above is the one built for the presentation.
